@@ -1,0 +1,32 @@
+[
+  {
+    "id": "hn_winter_moisture",
+    "region": "河南",
+    "crop": "小麦",
+    "stages": [
+      "越冬期",
+      "冬前",
+      "越冬前",
+      "冬季"
+    ],
+    "instruction": "对照同一地块的苗情与土壤墒情，再决定是否需要请农技人员评估越冬水管理。",
+    "title": "2024年河南省冬季麦田管理技术意见",
+    "published": "2025-01-08",
+    "url": "https://www.hnagri.org.cn/article-109231.html"
+  },
+  {
+    "id": "hn_winter_cold",
+    "region": "河南",
+    "crop": "小麦",
+    "stages": [
+      "越冬期",
+      "冬前",
+      "越冬前",
+      "冬季"
+    ],
+    "instruction": "复查时记录近期降温、地块墒情及苗情变化，供当地农技人员核对冻害的可能。",
+    "title": "2020年河南省冬小麦安全越冬管理技术与建议",
+    "published": "2020-12-23",
+    "url": "https://www.hnagri.org.cn/article-101791.html"
+  }
+]

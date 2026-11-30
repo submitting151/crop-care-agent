@@ -1,0 +1,100 @@
+{
+  "小麦": [
+    {
+      "name": "小麦锈病",
+      "cues": [
+        "橙",
+        "隆起",
+        "孢子堆",
+        "锈"
+      ],
+      "description": "核对有色小点是否隆起、表面是否有颗粒，及其散生或成行分布。",
+      "source": "https://cropwatch.unl.edu/2019/it-time-start-scouting-wheat-diseases/",
+      "example": "leaf-rust.jpg"
+    },
+    {
+      "name": "小麦叶枯病（STB）",
+      "cues": [
+        "坏死",
+        "黑点",
+        "深色点",
+        "分生孢子器"
+      ],
+      "description": "核对细小黑点是否位于坏死组织内，区分表面附着物。",
+      "source": "https://cropwatch.unl.edu/2018/its-time-scout-wheat-diseases/",
+      "example": "wheat-pycnidia-r.jpg"
+    }
+  ],
+  "玉米": [
+    {
+      "name": "玉米普通锈病",
+      "cues": [
+        "隆起",
+        "锈",
+        "孢子堆"
+      ],
+      "description": "核对有色隆起及粉状表面。",
+      "source": "https://extension.umn.edu/agriculture/crop-production/corn/common-rust-on-corn",
+      "example": null
+    },
+    {
+      "name": "玉米灰斑病",
+      "cues": [
+        "叶脉",
+        "条斑",
+        "矩形"
+      ],
+      "description": "观察斑块的长边与叶脉是否平行。成熟病斑可呈灰褐色长方形，两侧受叶脉限制。仅凭早期小斑难以鉴别，补拍病斑边缘和邻近叶脉。",
+      "source": "https://extension.umn.edu/agriculture/crop-production/corn/gray-leaf-spot-on-corn",
+      "example": null
+    },
+    {
+      "name": "玉米大斑病",
+      "cues": [
+        "梭形",
+        "跨越",
+        "长斑"
+      ],
+      "description": "核对较长的梭形斑和病斑边界与叶脉的关系。",
+      "source": "https://extension.umn.edu/agriculture/crop-production/corn/northern-corn-leaf-blight",
+      "example": null
+    }
+  ],
+  "番茄": [
+    {
+      "name": "番茄早疫病",
+      "cues": [
+        "轮纹",
+        "同心",
+        "圆斑"
+      ],
+      "description": "核对较大的褐斑内是否有同心轮纹。",
+      "source": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/early-blight-in-tomato-and-potato",
+      "example": null
+    },
+    {
+      "name": "番茄晚疫病",
+      "cues": [
+        "水渍",
+        "不规则",
+        "叶缘",
+        "坏死"
+      ],
+      "description": "核对不规则斑块的病健交界是否有水渍状过渡。",
+      "source": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/late-blight",
+      "example": null
+    },
+    {
+      "name": "番茄细菌性斑点病",
+      "cues": [
+        "小斑",
+        "黄晕",
+        "散生",
+        "斑点"
+      ],
+      "description": "核对小圆斑的黄晕以及斑心是否脱落，黄晕也可见于其他病害。",
+      "source": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/bacterial-spot-of-tomato-and-pepper",
+      "example": null
+    }
+  ]
+}

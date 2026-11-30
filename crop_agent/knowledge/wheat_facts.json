@@ -1,0 +1,44 @@
+[
+  {
+    "id": "r_scatter",
+    "disease": "小麦锈病",
+    "body": "叶片正面若见散生的橙褐色小点，可近拍核对是否为隆起的孢子堆。叶锈的点往往分散，不沿叶脉排成带。",
+    "url": "https://cropwatch.unl.edu/2016/wheat-leaf-rust-confirmed-nebraska/",
+    "image": "leaf-rust.jpg"
+  },
+  {
+    "id": "r_row",
+    "disease": "小麦锈病",
+    "body": "沿叶脉排列成行的黄色或橙黄色孢子堆是条锈的鉴别点。请核对条纹里有无一颗颗隆起的小点。",
+    "url": "https://cropwatch.unl.edu/update-rust-diseases-wheat/",
+    "image": null
+  },
+  {
+    "id": "r_young",
+    "disease": "小麦锈病",
+    "body": "幼叶或幼苗上的条锈可能尚未形成明显条纹。幼叶没有排成行，不能单凭这一点排除条锈。",
+    "url": "https://cropwatch.unl.edu/2016/wheat-leaf-rust-confirmed-nebraska/",
+    "image": null
+  },
+  {
+    "id": "s_black",
+    "disease": "小麦叶枯病（STB）",
+    "body": "老病斑的坏死组织内可见针尖样细小黑点，即分生孢子器。请对焦斑内，核对黑点是否嵌在斑中。",
+    "url": "https://cropwatch.unl.edu/2018/its-time-scout-wheat-diseases/",
+    "image": "wheat-pycnidia-r.jpg"
+  },
+  {
+    "id": "s_halo",
+    "disease": "小麦叶枯病（STB）",
+    "body": "早期褐色坏死中心和黄色晕圈可同时见于叶枯病与黄斑病。仅见褐斑或黄晕时仍需补证鉴别。",
+    "url": "https://cropwatch.unl.edu/2018/its-time-scout-wheat-diseases/",
+    "image": null
+  },
+  {
+    "id": "s_lower",
+    "disease": "小麦叶枯病（STB）",
+    "body": "部分叶斑从下位叶开始，随后上部叶片也可出现，大斑可连成枯死区域。请比较上层和底部叶片，叶位仅作辅助线索。",
+    "url": "https://cropwatch.unl.edu/2018/its-time-scout-wheat-diseases/",
+    "image": null
+  }
+]
