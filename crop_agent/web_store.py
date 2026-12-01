@@ -28,6 +28,10 @@ class Conflict(ValueError):
     pass
 
 
+class TrialLimit(ValueError):
+    pass
+
+
 class EvidenceRejected(ValueError):
     pass
 
@@ -63,7 +67,8 @@ def run_view(row):
 
 
 class WebCaseStore:
-    def __init__(self, root: Path, *, upload_limit_mib: int = DEFAULT_UPLOAD_LIMIT_MIB):
+    def __init__(self, root: Path, *, upload_limit_mib: int = DEFAULT_UPLOAD_LIMIT_MIB, shared=False):
+        self.shared = shared
         if upload_limit_mib < 1:
             raise ValueError('上传上限至少为 1 MiB。')
         self.max_upload_bytes = upload_limit_mib * BYTES_PER_MIB
@@ -76,6 +81,9 @@ class WebCaseStore:
                 CREATE TABLE IF NOT EXISTS cases (
                     case_id TEXT PRIMARY KEY, crop_id TEXT NOT NULL,
                     region_id TEXT, plot_id TEXT, sample_id TEXT
+                );
+                CREATE TABLE IF NOT EXISTS visitors (
+                    case_id TEXT PRIMARY KEY REFERENCES cases(case_id), owner TEXT NOT NULL, created_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS attachments (
                     attachment_id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(case_id),
@@ -110,15 +118,31 @@ class WebCaseStore:
         return required(db.execute('SELECT * FROM cases WHERE case_id = ?', (case_id,)).fetchone(),
                         '找不到该病例。')
 
-    def create_case(self, fields):
+    def check_owner(self, case_id, owner):
+        with self.connection() as db:
+            required(db.execute('SELECT 1 FROM visitors WHERE case_id=? AND owner=?', (case_id, owner)).fetchone(),
+                     '找不到该病例。')
+
+    def create_case(self, fields, owner=None):
         case = {'case_id': uuid4().hex, **fields}
         with self.connection(write=True) as db:
+            if self.shared:
+                if not owner:
+                    raise ValueError('缺少试用会话。')
+                if db.execute('SELECT COUNT(*) FROM visitors WHERE created_at >= ?', (now()[:10],)).fetchone()[0] >= 120:
+                    raise TrialLimit('今天的建档额度已用完。')
             db.execute("""INSERT INTO cases (case_id, crop_id, region_id, plot_id, sample_id)
                           VALUES (:case_id, :crop_id, :region_id, :plot_id, :sample_id)""", case)
+            if self.shared:
+                db.execute('INSERT INTO visitors VALUES (?,?,?)', (case['case_id'], owner, now()))
         return case
 
-    def list_cases(self):
+    def list_cases(self, owner=None):
         with self.connection() as db:
+            if self.shared:
+                return [dict(row) for row in db.execute(
+                    'SELECT c.* FROM cases c JOIN visitors v USING(case_id) WHERE v.owner=? ORDER BY c.rowid DESC',
+                    (owner,))]
             return [dict(row) for row in db.execute('SELECT * FROM cases ORDER BY rowid DESC')]
 
     def open_case(self, case_id):
@@ -180,6 +204,10 @@ class WebCaseStore:
                     'SELECT * FROM attachments WHERE case_id = ? AND sha256 = ?',
                     (case_id, attachment['sha256']),
                 ).fetchone()
+                if self.shared and existing is None:
+                    used = db.execute('SELECT COALESCE(SUM(size_bytes),0) FROM attachments').fetchone()[0]
+                    if used + size > 128 * BYTES_PER_MIB:
+                        raise TrialLimit('试用站临时图片空间已满，请稍后再试。')
                 if existing is None or not target.is_file():
                     staging.replace(target)
                 if existing is not None:
@@ -212,6 +240,16 @@ class WebCaseStore:
                           (case_id,)).fetchone()[0]
 
     def _insert_run(self, db, case_id, version, payload, *, submission_id=None, retry_of=None):
+        if self.shared:
+            active = db.execute("SELECT COUNT(*) FROM runs WHERE status IN ('queued','running')").fetchone()[0]
+            if active:
+                raise TrialLimit('试用站正在分析另一份样本，请稍后重新提交。')
+            total, personal = db.execute("""
+                SELECT COUNT(*), COALESCE(SUM(v.owner=(SELECT owner FROM visitors WHERE case_id=?)),0)
+                FROM runs r JOIN visitors v ON v.case_id=r.case_id WHERE r.created_at >= ?""",
+                (case_id, now()[:10])).fetchone()
+            if total >= 24 or personal >= 3:
+                raise TrialLimit('今天的试用额度已用完。')
         run_id = uuid4().hex
         db.execute("""INSERT INTO runs
                       (run_id, case_id, evidence_version, submission_id, retry_of, status, created_at, input)

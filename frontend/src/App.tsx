@@ -246,6 +246,7 @@ export function App() {
               )}
               {phase === 'tracking' && run && <DiagnosisProgress key={run.run_id} run={run} />}
               {!busy && !run && !inspection.error && <p className="status-detail">{filename ? '叶片照片已就绪，可补充田间记录后开始诊断。' : '先添加一张叶片照片。你也可以补充土壤、气象和地块记录，供本轮判断参考。'}</p>}
+              {!run && import.meta.env.VITE_SHARED_DEMO === '1' && <p className="status-detail">共享试用 · 每个浏览器会话每天可分析 3 轮。提交后，照片与巡查描述会发送给 DeepSeek。请使用有权分享的作物照片。病例临时保存，服务重启后可能清空。</p>}
               {!run && <button type="submit" form="initial-inspection" className="diagnose" disabled={!canStart}>{busy ? phaseText[phase] : inspection.draft ? '重新提交诊断' : '开始诊断'}</button>}
               {!result && !run && <div className="plan-outline"><b>方案内容</b><span>病征判断</span><span>下一步行动</span><span>证据与来源</span></div>}
               {!busy && run?.status === 'failed' && (

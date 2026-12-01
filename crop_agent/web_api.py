@@ -7,11 +7,13 @@ from datetime import datetime, timezone
 import json
 import logging
 import os
+from hashlib import sha256
+from secrets import token_urlsafe
 from pathlib import Path
 from time import monotonic
 from typing import Annotated, Literal, cast
 
-from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, model_validator
 from starlette.concurrency import run_in_threadpool
@@ -23,7 +25,7 @@ from .diagnosis_contracts import (
 from .diagnosis_service import AssessmentDeadlineExceeded, diagnose_turn, request_care_selection
 from .vision import VisionAnalysisError
 from .weather import WeatherEvidence
-from .web_store import Conflict, DEFAULT_UPLOAD_LIMIT_MIB, EvidenceRejected, NotFound, PhotoTooLarge, WebCaseStore
+from .web_store import Conflict, DEFAULT_UPLOAD_LIMIT_MIB, EvidenceRejected, NotFound, PhotoTooLarge, TrialLimit, WebCaseStore
 
 LOGGER = logging.getLogger(__name__)
 ANALYSIS_BUDGET_SECONDS = 45
@@ -232,7 +234,14 @@ def _image_format():
 
 
 def _get_store(request: Request) -> WebCaseStore:
-    return request.app.state.case_store
+    store = request.app.state.case_store
+    if store.shared and 'case_id' in request.path_params:
+        store.check_owner(request.path_params['case_id'], _owner(request.cookies.get('__Host-crop-session', '')))
+    return store
+
+
+def _owner(token):
+    return sha256(token.encode()).hexdigest()
 
 
 Store = Annotated[WebCaseStore, Depends(_get_store)]
@@ -249,11 +258,21 @@ def create_app(data_dir: Path | None = None, *, assess=None) -> FastAPI:
         except ValueError as exc:
             raise ValueError('CROP_WEB_MAX_UPLOAD_MIB 必须是正整数。') from exc
         app.state.image_format = _image_format()
-        app.state.case_store = WebCaseStore(root, upload_limit_mib=upload_limit_mib)
+        app.state.case_store = WebCaseStore(root, upload_limit_mib=upload_limit_mib,
+                                           shared=os.getenv('CROP_SHARED_DEMO') == '1')
         app.state.case_store.recover_interrupted()
         yield
 
     app = FastAPI(title='农作物病害巡查 API', lifespan=lifespan)
+
+    @app.get('/health')
+    def health(store: Store):
+        return {'status': 'ready', 'shared': store.shared,
+                'model_configured': bool(os.getenv('DEEPSEEK_API_KEY', '').strip())}
+
+    @app.exception_handler(TrialLimit)
+    async def trial_limit(_request, exc):
+        return JSONResponse({'detail': str(exc)}, status_code=429)
 
     @app.exception_handler(NotFound)
     async def not_found(_request: Request, exc: NotFound):
@@ -268,12 +287,17 @@ def create_app(data_dir: Path | None = None, *, assess=None) -> FastAPI:
         return JSONResponse({'detail': str(exc)}, status_code=422)
 
     @app.post('/cases', status_code=201, response_model=CaseRef)
-    def create_case(body: NewCase, store: Store):
-        return store.create_case(body.model_dump())
+    def create_case(body: NewCase, store: Store, request: Request, response: Response):
+        if not store.shared:
+            return store.create_case(body.model_dump())
+        token = request.cookies.get('__Host-crop-session') or token_urlsafe(32)
+        case = store.create_case(body.model_dump(), _owner(token))
+        response.set_cookie('__Host-crop-session', token, secure=True, httponly=True, samesite='strict', path='/')
+        return case
 
     @app.get('/cases', response_model=list[CaseRef])
-    def list_cases(store: Store):
-        return store.list_cases()
+    def list_cases(store: Store, request: Request):
+        return store.list_cases(_owner(request.cookies.get('__Host-crop-session', '')))
 
     @app.get('/cases/{case_id}', response_model=CaseDetail)
     def open_case(case_id: str, store: Store):
@@ -287,6 +311,8 @@ def create_app(data_dir: Path | None = None, *, assess=None) -> FastAPI:
         try:
             return store.upload(case_id, file.filename or 'photo', file.file, size_hint=file.size)
         except NotFound:
+            raise
+        except TrialLimit:
             raise
         except PhotoTooLarge as exc:
             detail = UploadLimitDetail(
@@ -323,6 +349,8 @@ def create_app(data_dir: Path | None = None, *, assess=None) -> FastAPI:
         store: Store,
         request: Request,
     ):
+        if store.shared and not os.getenv('DEEPSEEK_API_KEY', '').strip():
+            raise HTTPException(503, '试用站正在配置模型，请稍后再提交。')
         exclude = {'photo_relation'} if body.photo_relation is None else set()
         run, created = store.enqueue(case_id, body.model_dump(mode='json', exclude=exclude))
         if created:
@@ -348,6 +376,8 @@ def create_app(data_dir: Path | None = None, *, assess=None) -> FastAPI:
 
     @app.post('/cases/{case_id}/runs/{run_id}/retry', status_code=202, response_model=RunView)
     def retry_run(case_id: str, run_id: str, background: BackgroundTasks, store: Store, request: Request):
+        if store.shared and not os.getenv('DEEPSEEK_API_KEY', '').strip():
+            raise HTTPException(503, '试用站正在配置模型，请稍后再提交。')
         run, created = store.retry(case_id, run_id)
         if created:
             background.add_task(_run_diagnosis, store, case_id, run['run_id'], assess=assess,
